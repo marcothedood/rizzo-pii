@@ -23,7 +23,7 @@ let
 
   version = "1.5.0";
 
-  pii = linkFarm "rizzo-pii-0.3B-v${version}" (
+  pii = linkFarm piiName (
     lib.mapAttrs
       (
         path: sha256:
@@ -103,11 +103,13 @@ let
         };
       }
   );
+  piiName = "rizzo-pii-0.3B-v${version}";
 in
+# Stessa disposizione della cartella models/ della repo.
 linkFarm "rizzo-pii-models" {
-  "rizzo-pii-0.3B-v${version}" = pii;
-  ocr = ocr;
+  ${piiName} = pii;
+  inherit ocr;
 }
 // {
-  inherit pii ocr version;
+  inherit piiName version;
 }

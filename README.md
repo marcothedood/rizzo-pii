@@ -385,10 +385,12 @@ From a clone, `nix develop` opens a shell with the app dependencies and the same
 cover training, which needs the CUDA setup described in [Quickstart](#quickstart).
 
 **As a NixOS service.** The module runs the API with no network of its own: systemd opens the port
-and hands it over, so the service answers requests but cannot open outgoing connections.
+and hands it over, and the service itself cannot create sockets: it answers requests but cannot
+contact anything.
 
 ```nix
 {
+  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
   inputs.rizzo-pii.url = "github:Rizzo-AI-Academy/rizzo-pii";
 
   outputs = { nixpkgs, rizzo-pii, ... }: {

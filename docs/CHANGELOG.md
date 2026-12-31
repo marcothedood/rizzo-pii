@@ -11,13 +11,13 @@ Le voci più recenti in alto. (Codice: `src/training/train_pii.py` salvo diverso
 dell'app non cambia.
 
 - **Versioni fissate:** dipendenze da `nixos-26.11` tramite `flake.lock`; modelli PII e OCR scaricati
-  a un commit preciso di Hugging Face e verificati con sha256 (`nix/models.nix`). Gli hash del
-  modello PII sono gli stessi di `model.rs`: per una nuova versione vanno aggiornati entrambi.
+  a un commit preciso di Hugging Face e verificati con sha256 (`nix/models.nix`). Versione,
+  commit e hash del modello PII sono gli stessi di `model.rs`: vanno aggiornati in entrambi i file.
 - **Solo ONNX su CPU**, come nell'app impacchettata: niente torch.
 - **Telemetria di ONNX Runtime spenta:** la build di nixpkgs non la contiene, e il comando imposta
   comunque `ORT_DISABLE_TELEMETRY=1`.
-- **Modulo NixOS** (`services.rizzo-pii`): la porta la apre systemd e il servizio gira senza rete,
-  quindi risponde alle richieste ma non può aprire connessioni verso l'esterno.
+- **Modulo NixOS** (`services.rizzo-pii`): la porta la apre systemd e il servizio non può creare
+  socket, quindi risponde alle richieste ma non può contattare nessuno.
 - **`nix flake check`** esegue la suite in `tests/`, compresi i test che la CI salta per mancanza
   delle dipendenze, e una prova dal vivo con i modelli veri. Su Linux prova anche il servizio in una
   macchina virtuale.

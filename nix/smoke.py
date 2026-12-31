@@ -51,6 +51,17 @@ def multipart(corpo):
             f"multipart/form-data; boundary={confine}")
 
 
+def prova_modello_mancante(comando):
+    """Con un modello che non c'e' il server deve uscire, non restare su senza rispondere."""
+    env = dict(os.environ, PII_MODEL_DIR="/nessuno", PII_PORT=str(porta_libera()))
+    proc = subprocess.Popen([comando], env=env)
+    try:
+        assert proc.wait(timeout=60) != 0
+    finally:
+        proc.kill()
+    print(f"OK {comando}: esce se il modello manca")
+
+
 def leggi_ocr(base, pdf):
     """Testo di un PDF riletto dai pixel, ignorando il layer di testo (mode=force)."""
     return richiesta(base + "/ocr?mode=force", *multipart(pdf)).decode()
@@ -65,6 +76,7 @@ def prova(comando, scansione):
         stato = aspetta(base, proc)
         assert stato["backend"] == "onnx", stato
         assert stato["ocr"]["available"], stato
+        assert stato["model"].startswith("rizzo-pii-"), stato
 
         esito = json.loads(richiesta(base + "/analyze", json.dumps({"text": TESTO}).encode()))
         for v in VALORI:
@@ -88,3 +100,4 @@ if __name__ == "__main__":
         pdf = f.read()
     for c in sys.argv[2:]:
         prova(c, pdf)
+        prova_modello_mancante(c)

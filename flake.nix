@@ -42,11 +42,15 @@
             packages = [
               (pkgs.python3.withPackages (ps: rizzo-pii.pythonDeps ps ++ [ ps.huggingface-hub ]))
             ];
-            # Stessi modelli del pacchetto. Per provarne un altro basta esportare
-            # la variabile prima di entrare nella shell, o cambiarla dentro.
+            # Stessi modelli del pacchetto, a meno che la repo non ne abbia gia' in
+            # models/ o la variabile non sia gia' impostata.
             shellHook = ''
-              export PII_MODEL_DIR="''${PII_MODEL_DIR:-${models.pii}}"
-              export PII_OCR_MODELS="''${PII_OCR_MODELS:-${models.ocr}}"
+              if ! compgen -G "models/rizzo-pii-0.3B*" > /dev/null; then
+                export PII_MODEL_DIR="''${PII_MODEL_DIR:-${models}/${models.piiName}}"
+              fi
+              if [ ! -d models/ocr ]; then
+                export PII_OCR_MODELS="''${PII_OCR_MODELS:-${models}/ocr}"
+              fi
               export ORT_DISABLE_TELEMETRY=1
             '';
           };

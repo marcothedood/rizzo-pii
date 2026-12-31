@@ -1,8 +1,9 @@
 # services.rizzo-pii: l'API come servizio di sistema, senza accesso alla rete.
 #
 # La porta la apre systemd (rizzo-pii.socket) e la passa al servizio, che gira in un
-# namespace di rete vuoto (PrivateNetwork): risponde a chi si collega, ma non puo'
-# aprire connessioni verso l'esterno, neanche se una dipendenza ci prova.
+# namespace di rete vuoto (PrivateNetwork) e non puo' creare socket di nessun tipo
+# (RestrictAddressFamilies=none), neanche verso i servizi locali che la rete ce l'hanno,
+# come nscd per il DNS. Risponde a chi si collega, ma non puo' contattare nessuno.
 self:
 {
   config,
@@ -62,6 +63,14 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    assertions = [
+      {
+        # Senza questo controllo l'errore arriverebbe solo all'avvio del socket.
+        assertion = builtins.match "[0-9]+([.][0-9]+){3}|[[][0-9a-fA-F:.]+[]]" cfg.host != null;
+        message = "services.rizzo-pii.host: serve un IPv4 o un IPv6 fra parentesi quadre, non \"${cfg.host}\".";
+      }
+    ];
+
     networking.firewall.allowedTCPPorts = lib.mkIf cfg.openFirewall [ cfg.port ];
 
     systemd.sockets.rizzo-pii = {
@@ -78,6 +87,9 @@ in
       wantedBy = [ "multi-user.target" ];
       requires = [ "rizzo-pii.socket" ];
       after = [ "rizzo-pii.socket" ];
+      # Se il modello non si carica, dopo qualche tentativo l'unita' risulta fallita.
+      startLimitIntervalSec = 300;
+      startLimitBurst = 3;
 
       environment = {
         # server_config.py scrive in $XDG_DATA_HOME/rizzo-pii, cioe' nella StateDirectory.
@@ -87,9 +99,10 @@ in
       // cfg.environment;
 
       serviceConfig = {
-        Type = "notify";
+        Type = "exec";
         ExecStart = lib.getExe' cfg.package "rizzo-pii-server";
         Restart = "on-failure";
+        RestartSec = 5;
 
         DynamicUser = true;
         StateDirectory = "rizzo-pii";
@@ -97,7 +110,7 @@ in
         UMask = "0077";
 
         PrivateNetwork = true;
-        RestrictAddressFamilies = [ "AF_UNIX" ];
+        RestrictAddressFamilies = "none";
 
         CapabilityBoundingSet = "";
         LockPersonality = true;

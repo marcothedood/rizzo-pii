@@ -1,4 +1,4 @@
-# Solo per il fork: prova il flake su Linux x86-64. Non fa parte della PR.
+# Solo per il fork: prova il flake su Linux x86-64 e ARM. Non fa parte della PR.
 # Va in .github/workflows/ sul ramo prova/nix-x86.
 name: prova nix x86
 on:
@@ -8,7 +8,11 @@ permissions:
   contents: read
 jobs:
   check:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -16,7 +20,7 @@ jobs:
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
+          sudo udevadm trigger --name-match=kvm || true
       - uses: cachix/install-nix-action@v31
         with:
           extra_nix_config: |
